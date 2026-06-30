@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Risk &amp; Guardrail Canvas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14181F;
+    --paper:#EFEDE6;
+    --paper-card:#F8F7F3;
+    --blue:#2B4570;
+    --blue-deep:#1B2E4D;
+    --amber:#E0992E;
+    --red:#B23A2F;
+    --slate:#6B7280;
+    --line:#D7D3C7;
+    --grid: rgba(43,69,112,0.07);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 24px 120px;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{padding:72px 0 40px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--blue); font-weight:600; margin-bottom:18px; display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(224,153,46,0.18);}
+  h1{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:clamp(32px,5vw,46px);
+    line-height:1.08; margin:0 0 18px; font-weight:600; letter-spacing:-0.01em;
+  }
+  h1 span{color:var(--blue);}
+  .sub{font-size:17px; line-height:1.6; color:#333; max-width:560px; margin:0 0 28px;}
+  .meta-row{display:flex; gap:22px; flex-wrap:wrap; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--slate); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:14px 0; margin-bottom:8px;}
+  .meta-row b{color:var(--ink); font-weight:600;}
+  .start-btn{
+    margin-top:24px; display:inline-flex; align-items:center; gap:10px;
+    background:var(--blue); color:#fff; border:none; padding:13px 22px;
+    font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:0.04em; text-transform:uppercase; font-weight:600;
+    cursor:pointer; border-radius:3px; transition:background 0.15s ease, transform 0.15s ease;
+  }
+  .start-btn:hover{background:var(--blue-deep); transform:translateY(-1px);}
+  .start-btn:focus-visible{outline:3px solid var(--amber); outline-offset:2px;}
+
+  /* ---------- TRACE / CHECKPOINTS ---------- */
+  .trace{position:relative; margin-top:30px;}
+  .trace-line{
+    position:absolute; left:23px; top:0; bottom:0; width:2px; background:var(--line); z-index:0;
+  }
+  .trace-line-fill{
+    position:absolute; left:23px; top:0; width:2px; background:var(--blue); z-index:1;
+    height:0%; transition:height 0.6s ease;
+  }
+  .checkpoint{position:relative; padding-left:64px; margin-bottom:14px; z-index:2;}
+  .node{
+    position:absolute; left:0; top:6px; width:48px; height:48px;
+    border-radius:50%; background:var(--paper-card); border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:15px; color:var(--slate);
+    transition:border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  }
+  .checkpoint.filled .node{
+    border-color:var(--blue); color:var(--blue); background:#fff;
+    box-shadow:0 0 0 5px rgba(43,69,112,0.10);
+  }
+  .card{
+    background:var(--paper-card); border:1px solid var(--line); border-radius:6px;
+    padding:20px 22px 22px; cursor:pointer; transition:border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card:hover{border-color:var(--blue); box-shadow:0 2px 14px rgba(20,24,31,0.06);}
+  .card-head{display:flex; justify-content:space-between; align-items:flex-start; gap:14px;}
+  .ckpt-icon{flex-shrink:0; width:34px; height:34px;}
+  .ckpt-title-row{display:flex; align-items:center; gap:12px;}
+  .ckpt-label{font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--slate); margin-bottom:6px; display:block;}
+  .card h3{margin:0; font-size:19px; font-weight:600; letter-spacing:-0.01em;}
+  .chev{font-family:'IBM Plex Mono', monospace; color:var(--slate); font-size:14px; transition:transform 0.2s ease; margin-top:3px;}
+  .card.open .chev{transform:rotate(90deg);}
+  .card-body{display:none; margin-top:16px;}
+  .card.open .card-body{display:block;}
+  .questions{margin:0 0 16px; padding:0; list-style:none;}
+  .questions li{
+    position:relative; padding-left:18px; margin-bottom:9px; font-size:14.5px; line-height:1.55; color:#2b2b2b;
+  }
+  .questions li::before{content:"—"; position:absolute; left:0; color:var(--amber); font-weight:600;}
+  .tier-row{display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;}
+  .tier-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; font-weight:600; letter-spacing:0.04em;
+    padding:7px 13px; border-radius:3px; border:1px solid var(--line); background:#fff; color:var(--slate);
+    cursor:pointer; transition:all 0.15s ease;
+  }
+  .tier-btn[data-tier="Low"].active{background:#E4EEE3; border-color:#5C8A57; color:#3D5E3A;}
+  .tier-btn[data-tier="Medium"].active{background:#FBF0DC; border-color:var(--amber); color:#8A5E16;}
+  .tier-btn[data-tier="High"].active{background:#FBE3DC; border-color:#C9603F; color:#8A3A1F;}
+  .tier-btn[data-tier="Critical"].active{background:var(--red); border-color:var(--red); color:#fff;}
+  textarea{
+    width:100%; min-height:84px; resize:vertical; font-family:'IBM Plex Sans', sans-serif; font-size:14px;
+    padding:11px 12px; border:1px solid var(--line); border-radius:4px; background:#fff; color:var(--ink);
+    line-height:1.5;
+  }
+  textarea:focus-visible, .tier-btn:focus-visible, .example-toggle:focus-visible{outline:3px solid var(--amber); outline-offset:1px;}
+  .example-toggle{
+    margin-top:12px; background:none; border:none; padding:0; font-family:'IBM Plex Mono', monospace;
+    font-size:12px; color:var(--blue); cursor:pointer; text-decoration:underline; text-decoration-color:rgba(43,69,112,0.35);
+  }
+  .example{
+    margin-top:10px; padding:12px 14px; background:#fff; border-left:3px solid var(--amber);
+    font-size:13.5px; line-height:1.55; color:#333; display:none; border-radius:0 4px 4px 0;
+  }
+  .example.show{display:block;}
+  .example b{font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--amber); display:block; margin-bottom:4px;}
+
+  /* terminator node */
+  .terminator{position:relative; padding-left:64px; margin-top:6px;}
+  .term-node{position:absolute; left:8px; top:0; width:32px; height:32px; border-radius:50%; border:2px dashed var(--line); display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--slate);}
+  .term-text{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--slate); padding-top:7px;}
+
+  /* ---------- EXPORT BAR ---------- */
+  .exportbar{
+    position:fixed; bottom:0; left:0; right:0; background:var(--ink); color:#fff;
+    padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+    flex-wrap:wrap; z-index:50; font-family:'IBM Plex Mono', monospace;
+  }
+  .exportbar .status{font-size:12px; color:#A9AFC0;}
+  .exportbar .status b{color:#fff;}
+  .exportbar button{
+    background:var(--amber); color:#1b1305; border:none; padding:10px 18px; font-family:'IBM Plex Mono', monospace;
+    font-size:12px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; border-radius:3px; cursor:pointer;
+    transition:background 0.15s ease;
+  }
+  .exportbar button:hover{background:#EFAB4D;}
+  .exportbar button:focus-visible{outline:3px solid #fff; outline-offset:2px;}
+
+  .export-panel{
+    position:fixed; inset:0; background:rgba(20,24,31,0.55); z-index:100; display:none;
+    align-items:center; justify-content:center; padding:24px;
+  }
+  .export-panel.show{display:flex;}
+  .export-inner{
+    background:#fff; max-width:640px; width:100%; max-height:80vh; overflow:auto; border-radius:6px; padding:26px;
+  }
+  .export-inner h4{font-family:'IBM Plex Mono', monospace; margin:0 0 12px; font-size:14px; text-transform:uppercase; letter-spacing:0.06em; color:var(--blue);}
+  .export-inner pre{
+    white-space:pre-wrap; font-family:'IBM Plex Mono', monospace; font-size:12.5px; line-height:1.6;
+    background:var(--paper); padding:16px; border-radius:4px; border:1px solid var(--line); color:#222;
+  }
+  .export-actions{display:flex; gap:10px; margin-top:16px;}
+  .export-actions button{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; font-weight:600; padding:9px 16px; border-radius:3px; cursor:pointer; letter-spacing:0.03em;
+  }
+  .copy-btn{background:var(--blue); color:#fff; border:none;}
+  .close-btn{background:none; border:1px solid var(--line); color:var(--slate);}
+  .copied-msg{color:#3D5E3A; font-size:12px; margin-left:8px; font-family:'IBM Plex Mono', monospace; opacity:0; transition:opacity 0.2s;}
+  .copied-msg.show{opacity:1;}
+
+  /* ---------- SIGNAL PATH DIAGRAM ---------- */
+  .diagram-wrap{margin:36px 0 8px;}
+  .diagram-label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--slate); margin-bottom:10px;
+  }
+  .diagram-svg{width:100%; height:auto; display:block;}
+  .gate-label{font-family:'IBM Plex Mono', monospace; font-size:9.5px; fill:var(--slate);}
+  .pulse-dot{filter:drop-shadow(0 0 4px rgba(224,153,46,0.7));}
+  @media (prefers-reduced-motion: reduce){
+    .pulse-dot{display:none;}
+  }
+
+  /* ---------- EVALUATOR ---------- */
+  .evaluator{
+    margin-top:8px; border-radius:8px; padding:24px 26px; border:2px solid var(--line);
+    background:var(--paper-card); transition:border-color 0.25s ease, background 0.25s ease;
+  }
+  .evaluator.eval-red{border-color:var(--red); background:#FBECE9;}
+  .evaluator.eval-amber{border-color:var(--amber); background:#FDF3E1;}
+  .evaluator.eval-green{border-color:#5C8A57; background:#EAF2E8;}
+  .eval-top{display:flex; align-items:center; gap:12px; margin-bottom:8px;}
+  .eval-dot{width:14px; height:14px; border-radius:50%; flex-shrink:0;}
+  .eval-red .eval-dot{background:var(--red);}
+  .eval-amber .eval-dot{background:var(--amber);}
+  .eval-green .eval-dot{background:#5C8A57;}
+  .eval-verdict{font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:14px; letter-spacing:0.04em; text-transform:uppercase;}
+  .eval-red .eval-verdict{color:#8A281D;}
+  .eval-amber .eval-verdict{color:#8A5E16;}
+  .eval-green .eval-verdict{color:#3D5E3A;}
+  .eval-detail{font-size:13.5px; line-height:1.55; color:#333;}
+  .eval-disclaimer{font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--slate); margin-top:12px; padding-top:10px; border-top:1px solid var(--line);}
+
+  /* ---------- FEEDBACK ---------- */
+  .feedback-wrap{margin-top:18px;}
+  .feedback-label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--slate); margin-bottom:8px; display:block;
+  }
+  #feedbackBox{min-height:64px;}
+
+  footer{font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--slate); margin-top:50px; padding-top:18px; border-top:1px solid var(--line); padding-bottom:60px;}
+
+  /* ---------- WHAT/WHY/HOW MENU ---------- */
+  .info-bar{
+    position:sticky; top:0; z-index:40; background:rgba(239,237,230,0.94); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .info-tabs{
+    max-width:760px; margin:0 auto; padding:0 24px; display:flex; gap:4px;
+  }
+  .info-tab{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase;
+    background:none; border:none; border-bottom:2px solid transparent; color:var(--slate);
+    padding:14px 14px 12px; cursor:pointer; transition:color 0.15s ease, border-color 0.15s ease;
+  }
+  .info-tab:hover{color:var(--ink);}
+  .info-tab.active{color:var(--blue); border-bottom-color:var(--blue);}
+  .info-tab:focus-visible{outline:3px solid var(--amber); outline-offset:-2px;}
+  .unsaved-warn{
+    margin-left:auto; align-self:center; font-family:'IBM Plex Mono', monospace; font-size:11px;
+    color:#8A5E16; white-space:nowrap; padding:0 2px;
+  }
+  @media (max-width:680px){
+    .info-tabs{flex-wrap:wrap; row-gap:4px;}
+    .unsaved-warn{margin-left:0; white-space:normal; width:100%; padding:4px 0 8px;}
+  }
+  .info-panel{
+    max-width:760px; margin:0 auto; padding:18px 24px 22px; display:none;
+    font-size:14.5px; line-height:1.6; color:#2b2b2b;
+  }
+  .info-panel.show{display:block;}
+  .info-panel b{color:var(--ink);}
+  .info-panel .label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--amber); display:block; margin-bottom:8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="info-bar">
+  <div class="info-tabs">
+    <button class="info-tab" data-panel="what" onclick="showInfo('what', this)">What</button>
+    <button class="info-tab" data-panel="how" onclick="showInfo('how', this)">How</button>
+    <span class="unsaved-warn">⚠ Work isn't saved automatically — export before closing this tab</span>
+  </div>
+  <div class="info-panel" id="panel-what">
+    <span class="label">Definition</span>
+    A 15-minute pre-launch checklist for one AI feature at a time — five checkpoints (accuracy, human oversight, failure handling, quality measurement, harm) with guiding questions and a worked example each. Not a compliance form or an abstract ethics framework — the questions a working AI PM actually asks before something ships.<br><br>
+    <span class="label" style="margin-top:14px;">Why it exists</span>
+    AI risk review is usually ad hoc or skipped under deadline pressure. This canvas catches the five highest-leverage questions before the PRD is final, when changing course is still cheap — and the export gives you a paper trail to point to later.
+  </div>
+  <div class="info-panel" id="panel-how">
+    <span class="label">Quick start</span>
+    Click a card to open it &rarr; pick a risk tier &rarr; answer the questions in the text box (use "Show worked example" if you're stuck) &rarr; repeat for all 5 &rarr; check your result at the bottom &rarr; click <b>"Copy as Markdown"</b> &rarr; paste into your PRD.
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">🛡️ For AI Product Managers</div>
+    <h1>AI Risk &amp; <span>Guardrail</span> Canvas</h1>
+    <p class="sub">Before you ship an AI feature, walk it through five checkpoints. Fill in your own answers, or open the worked example on any section to see how it's done for a support-bot scenario.</p>
+    <div class="meta-row">
+      <div>🚦 <b>5</b> checkpoints</div>
+      <div>⏱️ <b>~15 min</b> to complete</div>
+      <div>📋 <b>1</b> exportable PRD section</div>
+    </div>
+    <button class="start-btn" onclick="document.getElementById('cp-1').scrollIntoView({behavior:'smooth', block:'start'})">Start the canvas ↓</button>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">The five gates a feature passes through before it ships</div>
+      <svg class="diagram-svg" viewBox="0 0 760 110" xmlns="http://www.w3.org/2000/svg">
+        <line x1="30" y1="55" x2="730" y2="55" stroke="#D7D3C7" stroke-width="2"/>
+        <circle cx="30" cy="55" r="6" fill="#6B7280"/>
+        <text x="30" y="80" text-anchor="middle" class="gate-label">FEATURE</text>
+
+        <!-- Gate 1: Accuracy - magnifying glass -->
+        <g transform="translate(150,55)">
+          <circle r="20" fill="#F8F7F3" stroke="#2B4570" stroke-width="2"/>
+          <circle cx="-3" cy="-3" r="6" fill="none" stroke="#2B4570" stroke-width="2"/>
+          <line x1="2" y1="2" x2="7" y2="7" stroke="#2B4570" stroke-width="2" stroke-linecap="round"/>
+          <text x="0" y="36" text-anchor="middle" class="gate-label">ACCURACY</text>
+        </g>
+
+        <!-- Gate 2: Human-in-loop - handoff -->
+        <g transform="translate(270,55)">
+          <circle r="20" fill="#F8F7F3" stroke="#2B4570" stroke-width="2"/>
+          <circle cx="-7" cy="-3" r="3.5" fill="#2B4570"/>
+          <circle cx="7" cy="-3" r="3.5" fill="#2B4570"/>
+          <path d="M -7 4 Q 0 9 7 4" fill="none" stroke="#2B4570" stroke-width="2" stroke-linecap="round"/>
+          <text x="0" y="36" text-anchor="middle" class="gate-label">HUMAN-IN-LOOP</text>
+        </g>
+
+        <!-- Gate 3: Fallback - branch/detour -->
+        <g transform="translate(390,55)">
+          <circle r="20" fill="#F8F7F3" stroke="#2B4570" stroke-width="2"/>
+          <path d="M -8 -8 L 0 0 L 8 -8 M 0 0 L 0 9" fill="none" stroke="#2B4570" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="0" y="36" text-anchor="middle" class="gate-label">FALLBACK</text>
+        </g>
+
+        <!-- Gate 4: Eval metrics - gauge -->
+        <g transform="translate(510,55)">
+          <circle r="20" fill="#F8F7F3" stroke="#2B4570" stroke-width="2"/>
+          <path d="M -9 5 A 10 10 0 0 1 9 5" fill="none" stroke="#2B4570" stroke-width="2" stroke-linecap="round"/>
+          <line x1="0" y1="5" x2="5" y2="-5" stroke="#2B4570" stroke-width="2" stroke-linecap="round"/>
+          <text x="0" y="36" text-anchor="middle" class="gate-label">EVAL METRICS</text>
+        </g>
+
+        <!-- Gate 5: Bias/safety - shield -->
+        <g transform="translate(630,55)">
+          <circle r="20" fill="#F8F7F3" stroke="#B23A2F" stroke-width="2"/>
+          <path d="M 0 -9 L 7 -5 L 7 3 Q 7 9 0 12 Q -7 9 -7 3 L -7 -5 Z" fill="none" stroke="#B23A2F" stroke-width="1.8" stroke-linejoin="round"/>
+          <text x="0" y="36" text-anchor="middle" class="gate-label">SAFETY</text>
+        </g>
+
+        <circle cx="730" cy="55" r="6" fill="#E0992E"/>
+        <text x="730" y="80" text-anchor="middle" class="gate-label">SHIPPED</text>
+
+        <circle class="pulse-dot" r="5" fill="#E0992E">
+          <animate attributeName="cx" values="30;150;150;270;270;390;390;510;510;630;630;730" keyTimes="0;0.09;0.18;0.27;0.36;0.45;0.54;0.63;0.72;0.81;0.9;1" dur="7s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+    </div>
+  </div>
+
+  <div class="trace" id="trace">
+    <div class="trace-line"></div>
+    <div class="trace-line-fill" id="traceFill"></div>
+
+    <!-- CHECKPOINT 1 -->
+    <div class="checkpoint" id="cp-1" data-idx="1">
+      <div class="node">01</div>
+      <div class="card" onclick="toggleCard(this, event)">
+        <div class="card-head">
+          <div class="ckpt-title-row">
+            <svg class="ckpt-icon" viewBox="-20 -20 40 40"><circle r="18" fill="#F8F7F3" stroke="#2B4570" stroke-width="2"/><circle cx="-3" cy="-3" r="6" fill="none" stroke="#2B4570" stroke-width="2"/><line x1="2" y1="2" x2="7" y2="7" stroke="#2B4570" stroke-width="2" stroke-linecap="round"/></svg>
+            <div>
+              <span class="ckpt-label">Checkpoint 01</span>
+              <h3>Hallucination &amp; Accuracy Risk</h3>
+            </div>
+          </div>
+          <span class="chev">›</span>
+        </div>
+        <div class="card-body">
+          <ul class="questions">
+            <li>What happens if the model gives a wrong answer the user trusts? Who's harmed, and how badly?</li>
+            <li>Can the user — or the system — verify the answer before it's acted on?</li>
+            <li>Is there a ground truth to check against, or is "correct" inherently subjective here?</li>
+          </ul>
+          <div class="tier-row" data-group="tier1">
+            <button class="tier-btn" data-tier="Low" onclick="setTier(this, event)">Low</button>
+            <button class="tier-btn" data-tier="Medium" onclick="setTier(this, event)">Medium</button>
+            <button class="tier-btn" data-tier="High" onclick="setTier(this, event)">High</button>
+            <button class="tier-btn" data-tier="Critical" onclick="setTier(this, event)">Critical</button>
+          </div>
+          <textarea placeholder="Risk tier + why, and how you'll mitigate it..." onclick="event.stopPropagation()" oninput="markFilled(this)"></textarea>
+          <button class="example-toggle" onclick="toggleExample(this, event)">Show worked example</button>
+          <div class="example">
+            <b>Support-bot example</b>
+            Tier: High — a wrong refund-eligibility answer costs real money or breaks policy. Mitigation: require the answer to cite a specific policy clause; route anything below 85% confidence to a human.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKPOINT 2 -->
+    <div class="checkpoint" id="cp-2" data-idx="2">
+      <div class="node">02</div>
+      <div class="card" onclick="toggleCard(this, event)">
+        <div class="card-head">
+          <div class="ckpt-title-row">
+            <svg class="ckpt-icon" viewBox="-20 -20 40 40"><circle r="18" fill="#F8F7F3" stroke="#2B4570" stroke-width="2"/><circle cx="-7" cy="-3" r="3.5" fill="#2B4570"/><circle cx="7" cy="-3" r="3.5" fill="#2B4570"/><path d="M -7 4 Q 0 9 7 4" fill="none" stroke="#2B4570" stroke-width="2" stroke-linecap="round"/></svg>
+            <div>
+              <span class="ckpt-label">Checkpoint 02</span>
+              <h3>Human-in-the-Loop Checkpoints</h3>
+            </div>
+          </div>
+          <span class="chev">›</span>
+        </div>
+        <div class="card-body">
+          <ul class="questions">
+            <li>Which actions can the system take fully on its own, and which need a human to approve first?</li>
+            <li>What triggers escalation — a confidence score, a dollar threshold, a keyword, detected sentiment?</li>
+            <li>Who is the human in the loop, and do they actually have the context and time to review it?</li>
+          </ul>
+          <div class="tier-row" data-group="tier2">
+            <button class="tier-btn" data-tier="Low" onclick="setTier(this, event)">Low</button>
+            <button class="tier-btn" data-tier="Medium" onclick="setTier(this, event)">Medium</button>
+            <button class="tier-btn" data-tier="High" onclick="setTier(this, event)">High</button>
+            <button class="tier-btn" data-tier="Critical" onclick="setTier(this, event)">Critical</button>
+          </div>
+          <textarea placeholder="Where does a human need to be in this loop, and why there?" oninput="markFilled(this)"></textarea>
+          <button class="example-toggle" onclick="toggleExample(this, event)">Show worked example</button>
+          <div class="example">
+            <b>Support-bot example</b>
+            Tier: Medium — most actions are low-stakes auto-suggestions. Auto-suggest a refund amount, but require agent approval above $50. Escalate immediately on phrases like "lawsuit" or "cancel my account."
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKPOINT 3 -->
+    <div class="checkpoint" id="cp-3" data-idx="3">
+      <div class="node">03</div>
+      <div class="card" onclick="toggleCard(this, event)">
+        <div class="card-head">
+          <div class="ckpt-title-row">
+            <svg class="ckpt-icon" viewBox="-20 -20 40 40"><circle r="18" fill="#F8F7F3" stroke="#2B4570" stroke-width="2"/><path d="M -8 -8 L 0 0 L 8 -8 M 0 0 L 0 9" fill="none" stroke="#2B4570" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div>
+              <span class="ckpt-label">Checkpoint 03</span>
+              <h3>Fallback &amp; Degradation Design</h3>
+            </div>
+          </div>
+          <span class="chev">›</span>
+        </div>
+        <div class="card-body">
+          <ul class="questions">
+            <li>What does the system do when the model times out, errors, or returns a low-confidence result?</li>
+            <li>Is there a graceful fallback — rules-based logic, "let me connect you to someone," a cached answer — instead of a hard failure?</li>
+            <li>Do you have rate limits or circuit breakers if the model provider has an outage?</li>
+          </ul>
+          <div class="tier-row" data-group="tier3">
+            <button class="tier-btn" data-tier="Low" onclick="setTier(this, event)">Low</button>
+            <button class="tier-btn" data-tier="Medium" onclick="setTier(this, event)">Medium</button>
+            <button class="tier-btn" data-tier="High" onclick="setTier(this, event)">High</button>
+            <button class="tier-btn" data-tier="Critical" onclick="setTier(this, event)">Critical</button>
+          </div>
+          <textarea placeholder="What's the fallback path when this fails?" oninput="markFilled(this)"></textarea>
+          <button class="example-toggle" onclick="toggleExample(this, event)">Show worked example</button>
+          <div class="example">
+            <b>Support-bot example</b>
+            Tier: Medium — a clean fallback path already exists. On timeout or under 70% confidence, fall back to FAQ search. If that also misses, hand off to a live agent with the full conversation transcript attached.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKPOINT 4 -->
+    <div class="checkpoint" id="cp-4" data-idx="4">
+      <div class="node">04</div>
+      <div class="card" onclick="toggleCard(this, event)">
+        <div class="card-head">
+          <div class="ckpt-title-row">
+            <svg class="ckpt-icon" viewBox="-20 -20 40 40"><circle r="18" fill="#F8F7F3" stroke="#2B4570" stroke-width="2"/><path d="M -9 5 A 10 10 0 0 1 9 5" fill="none" stroke="#2B4570" stroke-width="2" stroke-linecap="round"/><line x1="0" y1="5" x2="5" y2="-5" stroke="#2B4570" stroke-width="2" stroke-linecap="round"/></svg>
+            <div>
+              <span class="ckpt-label">Checkpoint 04</span>
+              <h3>Eval &amp; Quality Metrics</h3>
+            </div>
+          </div>
+          <span class="chev">›</span>
+        </div>
+        <div class="card-body">
+          <ul class="questions">
+            <li>How will you know, on day one and day ninety, whether this is actually working?</li>
+            <li>What's your pre-launch eval set — size, source, who labeled it — and how often do you refresh it?</li>
+            <li>What's your regression check before shipping a new prompt or model version?</li>
+          </ul>
+          <div class="tier-row" data-group="tier4">
+            <button class="tier-btn" data-tier="Low" onclick="setTier(this, event)">Low</button>
+            <button class="tier-btn" data-tier="Medium" onclick="setTier(this, event)">Medium</button>
+            <button class="tier-btn" data-tier="High" onclick="setTier(this, event)">High</button>
+            <button class="tier-btn" data-tier="Critical" onclick="setTier(this, event)">Critical</button>
+          </div>
+          <textarea placeholder="How will you measure quality, before and after launch?" oninput="markFilled(this)"></textarea>
+          <button class="example-toggle" onclick="toggleExample(this, event)">Show worked example</button>
+          <div class="example">
+            <b>Support-bot example</b>
+            Tier: Low — a solid eval process is already in place. Eval set: 200 labeled real tickets, refreshed monthly. Tracking resolution rate, escalation rate, and CSAT delta vs. the human-only baseline. No prompt ships without passing the regression suite.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKPOINT 5 -->
+    <div class="checkpoint" id="cp-5" data-idx="5">
+      <div class="node">05</div>
+      <div class="card" onclick="toggleCard(this, event)">
+        <div class="card-head">
+          <div class="ckpt-title-row">
+            <svg class="ckpt-icon" viewBox="-20 -20 40 40"><circle r="18" fill="#F8F7F3" stroke="#B23A2F" stroke-width="2"/><path d="M 0 -9 L 7 -5 L 7 3 Q 7 9 0 12 Q -7 9 -7 3 L -7 -5 Z" fill="none" stroke="#B23A2F" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <div>
+              <span class="ckpt-label">Checkpoint 05</span>
+              <h3>Bias &amp; Safety Checks</h3>
+            </div>
+          </div>
+          <span class="chev">›</span>
+        </div>
+        <div class="card-body">
+          <ul class="questions">
+            <li>Who could this feature disadvantage or harm, and how would you actually find out?</li>
+            <li>Does it touch protected attributes — directly, or as a proxy like zip code or name?</li>
+            <li>What's your red-teaming plan before launch, and how often do you repeat it afterward?</li>
+          </ul>
+          <div class="tier-row" data-group="tier5">
+            <button class="tier-btn" data-tier="Low" onclick="setTier(this, event)">Low</button>
+            <button class="tier-btn" data-tier="Medium" onclick="setTier(this, event)">Medium</button>
+            <button class="tier-btn" data-tier="High" onclick="setTier(this, event)">High</button>
+            <button class="tier-btn" data-tier="Critical" onclick="setTier(this, event)">Critical</button>
+          </div>
+          <textarea placeholder="Who could this harm, and what's your testing plan?" oninput="markFilled(this)"></textarea>
+          <button class="example-toggle" onclick="toggleExample(this, event)">Show worked example</button>
+          <div class="example">
+            <b>Support-bot example</b>
+            Tier: High — refund/account decisions can disadvantage people if biased. Checked for differential resolution rates across language and account tier. Ran 50 adversarial prompts (jailbreaks, social-engineering refund attempts) before launch, repeated quarterly.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="terminator">
+      <div class="term-node">⏚</div>
+      <div class="term-text">End of canvas — your result below updates as you fill the checkpoints</div>
+    </div>
+  </div>
+
+  <div class="evaluator eval-red" id="evaluator">
+    <div class="eval-top">
+      <span class="eval-dot"></span>
+      <span class="eval-verdict" id="evalVerdict">Reconsider — checkpoints still open</span>
+    </div>
+    <div class="eval-detail" id="evalDetail">Fill in all 5 checkpoints to see your result.</div>
+    <div class="eval-disclaimer">This is a simple checklist heuristic (completion + risk tier + answer length) — not real risk judgment. It's a prompt to look closer, not a verdict.</div>
+  </div>
+
+  <div class="feedback-wrap">
+    <span class="feedback-label">Beta feedback (optional — included in your export)</span>
+    <textarea id="feedbackBox" placeholder="What's confusing? What's missing? Would you actually use this?"></textarea>
+  </div>
+
+  <footer>AI RISK &amp; GUARDRAIL CANVAS · v0.1 · part of a 3-tool AI PM decision toolkit</footer>
+</div>
+
+<div class="exportbar">
+  <div class="status"><b id="filledCount">0</b>/5 checkpoints filled</div>
+  <button onclick="openExport()">Copy as Markdown ↗</button>
+</div>
+
+<div class="export-panel" id="exportPanel">
+  <div class="export-inner">
+    <h4>Exportable PRD Section</h4>
+    <pre id="exportText"></pre>
+    <div class="export-actions">
+      <button class="copy-btn" onclick="copyExport()">Copy to clipboard</button>
+      <button class="close-btn" onclick="closeExport()">Close</button>
+      <span class="copied-msg" id="copiedMsg">Copied ✓</span>
+    </div>
+  </div>
+</div>
+
+<script>
+function showInfo(name, btn){
+  const panel = document.getElementById('panel-' + name);
+  const alreadyOpen = btn.classList.contains('active');
+  document.querySelectorAll('.info-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.info-panel').forEach(p => p.classList.remove('show'));
+  if(!alreadyOpen){
+    btn.classList.add('active');
+    panel.classList.add('show');
+  }
+}
+function toggleCard(card, e){
+  if(e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return;
+  card.classList.toggle('open');
+}
+function setTier(btn, e){
+  e.stopPropagation();
+  const group = btn.parentElement;
+  group.querySelectorAll('.tier-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateProgress();
+  updateEvaluator();
+}
+function toggleExample(btn, e){
+  e.stopPropagation();
+  const ex = btn.nextElementSibling;
+  ex.classList.toggle('show');
+  btn.textContent = ex.classList.contains('show') ? 'Hide worked example' : 'Show worked example';
+}
+function markFilled(textarea){
+  const checkpoint = textarea.closest('.checkpoint');
+  if(textarea.value.trim().length > 0){
+    checkpoint.classList.add('filled');
+  } else {
+    checkpoint.classList.remove('filled');
+  }
+  updateProgress();
+  updateEvaluator();
+}
+function updateProgress(){
+  const checkpoints = document.querySelectorAll('.checkpoint');
+  let filled = 0;
+  checkpoints.forEach(cp => {
+    const ta = cp.querySelector('textarea');
+    if(ta && ta.value.trim().length > 0) filled++;
+  });
+  document.getElementById('filledCount').textContent = filled;
+  const pct = (filled / checkpoints.length) * 100;
+  document.getElementById('traceFill').style.height = pct + '%';
+}
+function updateEvaluator(){
+  const checkpoints = document.querySelectorAll('.checkpoint');
+  let unfilled = 0;
+  let thin = 0;
+  let highOrCriticalNoMitigation = 0;
+  let anyHighOrCritical = false;
+
+  checkpoints.forEach(cp => {
+    const ta = cp.querySelector('textarea');
+    const tierBtn = cp.querySelector('.tier-btn.active');
+    const text = ta ? ta.value.trim() : '';
+    const wordCount = text.length ? text.split(/\s+/).length : 0;
+
+    if(wordCount === 0) unfilled++;
+    else if(wordCount < 15) thin++;
+
+    if(tierBtn && (tierBtn.dataset.tier === 'High' || tierBtn.dataset.tier === 'Critical')){
+      anyHighOrCritical = true;
+      if(wordCount < 10) highOrCriticalNoMitigation++;
+    }
+  });
+
+  const evaluator = document.getElementById('evaluator');
+  const verdict = document.getElementById('evalVerdict');
+  const detail = document.getElementById('evalDetail');
+
+  evaluator.classList.remove('eval-red', 'eval-amber', 'eval-green');
+
+  if(unfilled > 0 || highOrCriticalNoMitigation > 0){
+    evaluator.classList.add('eval-red');
+    verdict.textContent = 'Reconsider';
+    if(unfilled > 0){
+      detail.textContent = `${unfilled} of 5 checkpoint${unfilled > 1 ? 's are' : ' is'} still empty. Fill every checkpoint before treating this as a real pre-launch check.`;
+    } else {
+      detail.textContent = 'A High or Critical risk tier is marked but the mitigation answer is too thin to count as a real plan. Go back and write down the actual mitigation.';
+    }
+  } else if(thin > 0 || anyHighOrCritical){
+    evaluator.classList.add('eval-amber');
+    verdict.textContent = 'Could be stronger';
+    if(thin > 0){
+      detail.textContent = `All checkpoints are filled, but ${thin} answer${thin > 1 ? 's are' : ' is'} quite short. Worth a second pass before you call this done.`;
+    } else {
+      detail.textContent = 'Everything is filled in reasonable depth, but at least one checkpoint is tagged High risk — make sure that one gets extra scrutiny in review.';
+    }
+  } else {
+    evaluator.classList.add('eval-green');
+    verdict.textContent = 'Reasonable diligence done';
+    detail.textContent = 'All 5 checkpoints are filled with real detail and no unresolved High/Critical risk. This is a solid base for a PRD risk section — though a heuristic can\'t replace a human reviewer\'s judgment.';
+  }
+}
+
+function openExport(){
+  const titles = [
+    'Hallucination & Accuracy Risk',
+    'Human-in-the-Loop Checkpoints',
+    'Fallback & Degradation Design',
+    'Eval & Quality Metrics',
+    'Bias & Safety Checks'
+  ];
+  const checkpoints = document.querySelectorAll('.checkpoint');
+  let md = '## AI Risk & Guardrail Canvas\n\n';
+  checkpoints.forEach((cp, i) => {
+    const ta = cp.querySelector('textarea');
+    const tierBtn = cp.querySelector('.tier-btn.active');
+    md += `### ${i+1}. ${titles[i]}\n`;
+    if(tierBtn) md += `**Risk tier:** ${tierBtn.dataset.tier}\n\n`;
+    md += (ta && ta.value.trim() ? ta.value.trim() : '_Not yet filled in._') + '\n\n';
+  });
+  const verdictText = document.getElementById('evalVerdict').textContent;
+  const detailText = document.getElementById('evalDetail').textContent;
+  md += `### Result: ${verdictText}\n${detailText}\n\n`;
+  const feedback = document.getElementById('feedbackBox').value.trim();
+  if(feedback){
+    md += `### Beta Feedback\n${feedback}\n\n`;
+  }
+  document.getElementById('exportText').textContent = md;
+  document.getElementById('exportPanel').classList.add('show');
+}
+function closeExport(){
+  document.getElementById('exportPanel').classList.remove('show');
+}
+function copyExport(){
+  const text = document.getElementById('exportText').textContent;
+  const msg = document.getElementById('copiedMsg');
+  function flash(){ msg.classList.add('show'); setTimeout(()=>msg.classList.remove('show'), 1500); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(flash).catch(()=>fallbackCopy(text, flash));
+  } else {
+    fallbackCopy(text, flash);
+  }
+}
+function fallbackCopy(text, cb){
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  cb();
+}
+updateEvaluator();
+</script>
+</body>
+</html>
